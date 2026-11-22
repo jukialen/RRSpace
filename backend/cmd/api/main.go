@@ -22,6 +22,7 @@ func main() {
 		log.Fatalf("config load error: %v", err)
 	}
 
+	appwriteClient := cfg.NewAppwriteClient()
 
 	// PostgreSQL (Neon)
 	db, err := database.Connect(cfg)
@@ -41,7 +42,7 @@ func main() {
 	r2 := storage.NewR2Client(cfg)
 
 	// Router
-	r := router.New(cfg, db, redisClient, r2)
+	r := router.New(cfg, db, redisClient, r2, appwriteClient)
 
 	// Graceful shutdown
 	srv := &http.Server{

@@ -1,12 +1,30 @@
-FROM golang:1.23-bookworm AS builder
+# --- ETAP 1: Baza z zależnościami (wspólna) ---
+FROM golang:1.26-bookworm AS base
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
 
+# --- ETAP 2: Środowisko developerskie (DEV) ---
+FROM base AS dev
+COPY . .
+# W devie uruchamiamy aplikację (lub instalujemy tu 'air' do live-reloadu)
+CMD ["go", "run", "cmd/api/main.go"]
+
+# --- ETAP 3: Budowanie binarki na produkcję ---
+FROM base AS builder
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o /app/bin/server ./cmd/api
+
+# --- ETAP 4: Obraz produkcyjny (PROD) - waga ~20 MB ---
+FROM alpine:3.20 AS prod
+RUN apk --no-cache add ca-certificates tzdata
 WORKDIR /app
 
-# Potem resztę kodu
-COPY . .
+# Kopiujemy TYLKO skompilowaną binarkę z etapu builder
+COPY --from=builder /app/bin/server /app/server
 
-RUN go mod tidy
+# Uruchamiamy jako nie-root dla bezpieczeństwa
+USER nobody:nobody
 
-RUN CGO_ENABLED=0 go build -o /usr/local/bin/app ./cmd/api
-
-CMD ["/usr/local/bin/app"]
+EXPOSE 8080
+CMD ["/app/server"]

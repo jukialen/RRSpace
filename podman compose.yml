@@ -47,12 +47,14 @@ services:
     build:
       context: ./backend
       dockerfile: Containerfile
+      target: dev 
     container_name: rr_space__backend
     volumes:
       - ./backend:/app
+      - go_pkg_mod:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
     ports:
       - "${BC_PORT}:${BC_PORT}"
-    command: sh -c "go mod tidy && go run cmd/api/main.go"
     depends_on:
       postgres:
         condition: service_healthy
@@ -81,4 +83,6 @@ services:
 
 volumes:
   pgdata:
+  go_pkg_mod:
+  go_build_cache:
   

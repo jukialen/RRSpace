@@ -1,4 +1,4 @@
-package handlers
+package schedule
 
 import (
 	"encoding/json"

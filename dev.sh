@@ -14,10 +14,10 @@ trap cleanup SIGINT SIGTERM
 
 if [ ! -f "backend/go.sum" ]; then
     echo "Tworzenie backend/go.sum..."
-    podman run --rm -v ./backend:/app -w /app golang:1.23-bookworm go mod tidy
+    podman run --rm -v ./backend:/app -w /app golang:1.26-bookworm go mod tidy
 fi
 
-echo "Uruchamianie kontenerów (Backend + Redis)..."
+echo "Uruchamianie kontenerów..."
 podman compose -f "podman compose.yml" up --build -d
 
 echo "Uruchamianie frontendu (Bun)..."

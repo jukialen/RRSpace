@@ -9,7 +9,8 @@ type Config struct {
 	AppEnv string
 
 	// Server
-	Port string
+	Port   string
+	Origin string
 
 	// PostgreSQL / Neon
 	DBHost     string
@@ -23,11 +24,8 @@ type Config struct {
 	RedisPort string
 
 	// Appwrite
-	AppwriteEndpoint         string
-	AppwriteProjectID        string
 	AppwriteAPIKey           string
-	AppwriteDatabaseID       string
-	AppwriteUsersCollection  string
+	AppwriteProjectID        string
 
 	// Cloudflare R2
 	R2Endpoint   string
@@ -44,7 +42,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		AppEnv:            os.Getenv("APP_ENV"),
 		Origin:            os.Getenv("ORIGIN"),
-	BcPort:              os.Getenv("BC_PORT"),
+		Port:              getEnv(os.Getenv("PORT", os.Getenv("BC_PORT", "8080"))),
 		DBHost:            os.Getenv("DB_HOST"),
 		DBPort:            os.Getenv("DB_PORT"),
 		DBUser:            os.Getenv("DB_USER"),
@@ -58,7 +56,6 @@ func Load() (*Config, error) {
 		R2SecretKey:       os.Getenv("R2_SECRET_KEY"),
 		R2AccountID:	     os.Getenv("R2_ACCOUNT_ID"),
 		JWTSecret:    	   os.Getenv("JWT_SECRET"),
-		AppwriteRegion:    os.Getenv("APPWRITE_REGION"),
 		AppwriteProjectID: os.Getenv("APPWRITE_PROJECT_ID"),
 		AppwriteAPIKey:    os.Getenv("APPWRITE_API_KEY"),
 	}
@@ -66,7 +63,7 @@ func Load() (*Config, error) {
 	return cfg, nil
 }
 
-func os.Getenv(key, fallback string) string {
+func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
 	}
@@ -86,10 +83,9 @@ func (c *Config) RedisAddr() string {
 	return c.RedisHost + ":" + c.RedisPort
 }
 
-func configAppwrite() {
- appwrite.NewClient(
-	appwrite.WithEndpoint("https://" + c.AppwriteRegion + ".cloud.appwrite.io/v1"),
-	appwrite.WithProject(c.AppwriteProjectID),
-	appwrite.WithKey(c.AppwriteAPIKey),
-)	
+func (c *Config) ConfigAppwrite() *appwrite.Client {
+	return appwrite.NewClient(
+		appwrite.WithProject(c.AppwriteProjectID),
+		appwrite.WithKey(c.AppwriteAPIKey),
+	)
 }

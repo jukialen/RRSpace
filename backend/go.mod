@@ -1,6 +1,6 @@
 module rrspace/backend
 
-go 1.23.12
+go 1.26
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.33.0

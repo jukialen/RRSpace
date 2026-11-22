@@ -16,7 +16,7 @@ type R2Client interface {
 	UploadFile(ctx context.Context, key string, body io.Reader, ct string) (string, error)
 }
 
-func New(cfg *config.Config, db *gorm.DB, redis *cache.RedisClient, r2 R2Client) *mux.Router {
+func New(cfg *config.Config, db *gorm.DB, redis *cache.RedisClient, r2 R2Client, appwriteClient *appwrite.Client,) *mux.Router {
 	r := mux.NewRouter()
 
 	// Health check
@@ -32,11 +32,16 @@ func New(cfg *config.Config, db *gorm.DB, redis *cache.RedisClient, r2 R2Client)
 	scheduleH := handlers.NewScheduleHandler(db)
 	bookingH := handlers.NewBookingHandler(db)
 
-	authH.RegisterRoutes(r)
-	studioH.RegisterRoutes(r)
-	resourceH.RegisterRoutes(r)
-	scheduleH.RegisterRoutes(r)
-	bookingH.RegisterRoutes(r)
+	// --- PUBLICZNE ENDPOINTY ---
+	r.HandleFunc("/auth/register", authH.Register).Methods(http.MethodPost)
+	r.HandleFunc("/auth/login", authH.Login).Methods(http.MethodPost)
+
+	// --- ZABEZPIECZONE ENDPOINTY (z AuthMiddleware) ---
+	api := r.PathPrefix("/").Subrouter()
+	api.Use(middleware.AuthMiddleware)
+	api.HandleFunc("/auth/logout", authH.Logout).Methods(http.MethodPost)
+	api.HandleFunc("/users/me", authH.Me).Methods(http.MethodGet)
+	api.HandleFunc("/studios", studioH.CreateStudio).Methods(http.MethodPost)
 
 	return r
 }
