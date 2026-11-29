@@ -1,10 +1,10 @@
 import { fail } from '@sveltejs/kit';
 import * as Yup from 'yup';
 import type { Actions, PageServerLoad } from './$types';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages';
 
 
-import { SchemaValidation } from '$lib/helpers/schemaValidation/schemaValidation';
+import { SchemaValidation } from '#lib/helpers/schemaValidation/schemaValidation';
 
 export const load: PageServerLoad = async ({ cookies, parent, depends }) => {
 	// This will ensure that `invalidate('supabase:auth')` works on this page
@@ -20,9 +20,9 @@ export const load: PageServerLoad = async ({ cookies, parent, depends }) => {
 export const actions = {
 	default: async ({ request }) => {
 		try {
-			const data = await request.formData();
-			const email = data.get('email') as string;
-			const password = data.get('password') as string;
+			const formData = await request.formData();
+			const email = formData.get('email') as string;
+			const password = formData.get('password') as string;
 
 			const schemaValidation = Yup.object({
 				email: SchemaValidation().email,

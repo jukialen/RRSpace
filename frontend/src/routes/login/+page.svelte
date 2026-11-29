@@ -1,12 +1,12 @@
-<script>
+<script lang="ts">
     import { enhance } from '$app/forms';
     import { goto, invalidate } from '$app/navigation';
     import type { PageProps } from './$types';
-    import { m } from '$lib/paraglide/messages.js';
+    import { m } from '#lib/paraglide/messages.js';
 
     import styles from './+page.module.css'
-    import ShowPass from '$lib/assets/icons/show-pass.svg?component';
-    import HidePass from '$lib/assets/icons/hide-pass.svg?component';
+    import ShowPass from '#lib/assets/icons/show-pass.svg?component';
+    import HidePass from '#lib/assets/icons/hide-pass.svg?component';
 
     let { data, form }: PageProps = $props();
 

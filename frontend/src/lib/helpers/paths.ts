@@ -1,4 +1,4 @@
-import { publicPaths, staticPaths } from 'myConstants/links';
+import { publicPaths, staticPaths } from '#myConstants/links';
 
 export const isPublicPath = (pathname: string) => {
 	return publicPaths.some(

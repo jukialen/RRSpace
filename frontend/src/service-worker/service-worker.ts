@@ -1,17 +1,20 @@
 /// <reference types="@sveltejs/kit" />
-declare let self: ServiceWorkerGlobalScope;
-
-import { build, files, version } from '$service-worker';
-import { isStaticPath } from '$lib/helpers/paths';
+import { self } from '$app/service-worker';
+import { version } from '$app/env';
+import { immutable, assets } from '$app/manifest';
+import { asset } from '$app/paths';
+import { isStaticPath } from '#lib/helpers/paths';
 
 const CACHE = `cache-${version}`;
-const ASSETS = [...build, ...files];
+const ASSETS: string[] = [
+	...immutable.map((a) => `/${a.path}`),
+	...assets.map((a) => asset(a.path))
+];
 
 const cacheWhitelist = [
 	'https://www.googletagmanager.com',
 	'https://cdn-cookieyes.com',
-	'https://fonts.gstatic.com',
-	import.meta.env.VITE_SUPABASE_URL
+	'https://fonts.gstatic.com'
 ];
 
 if (!import.meta.env.DEV) {
@@ -46,7 +49,6 @@ if (!import.meta.env.DEV) {
 
 		// 1. Exclusions (Auth, API, non-GET)
 		if (
-			url.pathname === '/chat' ||
 			url.pathname.startsWith('/auth') ||
 			url.pathname.startsWith('/api') ||
 			event.request.method !== 'GET' ||
@@ -99,13 +101,13 @@ if (!import.meta.env.DEV) {
 							if (res.headers.get('Vary') !== '*') {
 								try {
 									await cache.put(event.request, res.clone());
-								} catch (e) {
+								} catch {
 									console.warn('Caching skipped (put error)');
 								}
 							}
 						}
 						return res;
-					} catch (err) {
+					} catch {
 						if (cachedResponse) return cachedResponse;
 						return new Response('Brak połączenia z internetem', {
 							status: 503,
@@ -126,7 +128,7 @@ if (!import.meta.env.DEV) {
 						const response = await fetch(event.request);
 						if (response.ok) await cache.put(event.request, response.clone());
 						return response;
-					} catch (err) {
+					} catch {
 						const cached = await cache.match(event.request);
 						return cached || new Response('Offline resource', { status: 408 });
 					}

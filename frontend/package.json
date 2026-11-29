@@ -5,7 +5,9 @@
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#myConstants/*": "./src/constants/*",
+		"#myTypes": ".src/types"
 	},
 	"scripts": {
 		"dev": "vite dev",
