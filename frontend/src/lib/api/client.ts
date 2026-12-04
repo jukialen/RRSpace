@@ -1,8 +1,8 @@
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+import { backendUrl } from '#lib/helpers/paths';
 
 export const api = await fetch({
-	baseURL: API_URL,
+	baseURL: backendUrl,
 	headers: {
 		'Content-Type': 'application/json'
 	}

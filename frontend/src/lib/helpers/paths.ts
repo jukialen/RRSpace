@@ -11,3 +11,5 @@ export const isStaticPath = (pathname: string) => {
 		(staticPath) => pathname === staticPath || pathname.startsWith(staticPath + '/')
 	);
 };
+
+export const backendUrl = process.env.API_URL;

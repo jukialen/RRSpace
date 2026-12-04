@@ -5,6 +5,7 @@ import { m } from '#lib/paraglide/messages';
 
 
 import { SchemaValidation } from '#lib/helpers/schemaValidation/schemaValidation';
+import { backendUrl } from '#lib/helpers/paths.ts';
 
 export const load: PageServerLoad = async ({ cookies, parent, depends }) => {
 	// This will ensure that `invalidate('supabase:auth')` works on this page
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async ({ cookies, parent, depends }) => {
 };
 
 export const actions = {
-	default: async ({ request }) => {
+	default: async ({ request, cookies }) => {
 		try {
 			const formData = await request.formData();
 			const email = formData.get('email') as string;
@@ -31,17 +32,19 @@ export const actions = {
 
 			await schemaValidation.validate({ email, password }, { abortEarly: false });
 
-			const { data, error }: { data: string; error: string } = await fetch('/auth/login', {
+			const res = await fetch(`${backendUrl}/auth/login`, {
 				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ email, password })
 			});
 
+			const { Error, Message, User: { Session } } = await res.json().catch(() => null);
 
-			if (error) {
+			if (Error || Message) {
 				const unVerifedResponse =
-					error?.includes('Email not confirmed') ||
-					error.includes('AuthApiError: Email not confirmed') ||
-					error?.includes('Invalid login credentials');
+					Error?.includes('Email not confirmed') ||
+					Error?.includes('AuthApiError: Email not confirmed') ||
+					Error?.includes('Invalid login credentials');
 
 				return fail(400, {
 					errors: { email: '', password: '' },
@@ -50,7 +53,9 @@ export const actions = {
 				});
 			}
 
-			if (!data) {
+			cookies.set('auth_session', Session, { httpOnly: true, path: '/', maxAge: 60 * 60 * 24 * 7 })
+
+			if (!Session) {
 				return fail(400, {
 					errors: { email: '', password: '' },
 					message: m.form_communication_server_error(),

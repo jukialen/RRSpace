@@ -8,6 +8,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/appwrite/sdk-for-go/v7/appwrite"
+	"github.com/appwrite/sdk-for-go/v7/account"
 	"github.com/appwrite/sdk-for-go/v7/id"
 
 	"rrspace/backend/internal/middleware"
@@ -70,34 +71,34 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 // Login (Appwrite sessions)
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	usersService := users.NewUsers(h.client)
+	req, jsonErr := httputil.ReadJSON[globalTypes.LoginRequest](w, r)
+	if jsonErr != nil { return }
 
-	req, jsonErr := httputil.ReadJSON[globalTypes.RegisterRequest](w, r)
-	if jsonErr != nil {
-		return // błąd 400 wysłany, koniec
-	}
+	loginService := account.New(h.client)
+	session, user, err := loginService.CreateEmailPasswordSession(req.Email, req.Password, ervice.WithCreateEmailPasswordSessionDuration(60))
 
-	session, err := usersService.Login(req.Email, req.Password)
-
+	w.Header().Set("Content-Type", "application/json")
+	
 	if err != nil {
 		var appwriteError *client.AppwriteError
 		if errors.As(err, &appwriteError) {
-			log.Fatalf("Appwrite error %d: %s", appwriteError.GetStatusCode(), appwriteError.GetMessage())
+			log.Printf("Appwrite error %d: %s", appwriteError.GetStatusCode(), appwriteError.GetMessage())
 		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(types.ErrorResponse{
-			Error:   "registration_failed",
-			Message: err.Error(),
-		})
 		
-		return
+		w.WriteHeader(appwriteError.GetStatusCode())
+		json.NewEncoder(w).Encode(types.ErrorResponse{
+			Error:   "login_failed",
+			Message: err.Error(),
+			User: &globalTypes.AuthLoginResponse{
+			Session: nil,
+		},
+		})	
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
+	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(types.AuthResponse{
-		Status: "ok",
+		Error:   nil,
+		Message: nil,
 		User: &globalTypes.AuthLoginResponse{
 			Session: session,
 		},
