@@ -42,7 +42,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		AppEnv:            os.Getenv("APP_ENV"),
 		Origin:            os.Getenv("ORIGIN"),
-		Port:              getEnv(os.Getenv("PORT", os.Getenv("BC_PORT", "8080"))),
+		Port:              getEnv(os.Getenv("PORT"), os.Getenv("BC_PORT", "8080")),
 		DBHost:            os.Getenv("DB_HOST"),
 		DBPort:            os.Getenv("DB_PORT"),
 		DBUser:            os.Getenv("DB_USER"),

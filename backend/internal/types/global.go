@@ -13,6 +13,8 @@ type LoginRequest struct {
 }
 
 type UserResponse struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
 	Session string `json:"session"`
 }
 
