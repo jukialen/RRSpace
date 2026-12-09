@@ -22,17 +22,14 @@ func main() {
 		log.Fatalf("config load error: %v", err)
 	}
 
-	appwriteClient := cfg.NewAppwriteClient()
+	appwriteClient := cfg.ConfigAppwrite()
 
 	// PostgreSQL (Neon)
 	db, err := database.Connect(cfg)
-	if err != nil {
-		log.Fatalf("database connect error: %v", err)
-	}
+	if err != nil {	log.Fatalf("database connect error: %v", err) }
+	
 	sqlDB, err := db.DB()
-	if err == nil {
-		defer sqlDB.Close()
-	}
+	if err == nil {	defer sqlDB.Close() }
 
 	// Redis
 	redisClient := cache.NewRedisClient(cfg)

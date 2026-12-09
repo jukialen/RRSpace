@@ -62,6 +62,7 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-development}
+      APIURL: ${API_URL}
       BC_PORT: ${BC_PORT}
       DB_HOST: postgres
       DB_PORT: "5432"

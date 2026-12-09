@@ -4,12 +4,18 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"gorm.io/gorm"
 
 	"github.com/gorilla/mux"
+	"github.com/appwrite/sdk-for-go/v7/appwrite"
+	"rrspace/backend/internal/middleware"
 	"rrspace/backend/internal/cache"
 	"rrspace/backend/internal/config"
-	"rrspace/backend/internal/handlers"
-	"gorm.io/gorm"
+	"rrspace/backend/internal/handlers/auth"
+	"rrspace/backend/internal/handlers/space"
+	"rrspace/backend/internal/handlers/resource"
+	"rrspace/backend/internal/handlers/schedule"
+	"rrspace/backend/internal/handlers/booking"
 )
 
 type R2Client interface {
@@ -26,15 +32,16 @@ func New(cfg *config.Config, db *gorm.DB, redis *cache.RedisClient, r2 R2Client,
 	}).Methods(http.MethodGet)
 
 	// Handlers
-	authH := handlers.NewAuthHandler()
-	studioH := handlers.NewStudioHandler(db)
-	resourceH := handlers.NewResourceHandler(db)
-	scheduleH := handlers.NewScheduleHandler(db)
-	bookingH := handlers.NewBookingHandler(db)
+	authH := auth.NewAuthHandler(appwriteClient, cfg)
+	studioH := space.NewStudioHandler(db)
+	resourceH := resource.NewResourceHandler(db)
+	scheduleH := schedule.NewScheduleHandler(db)
+	bookingH := booking.NewBookingHandler(db)
 
 	// --- PUBLICZNE ENDPOINTY ---
 	r.HandleFunc("/auth/register", authH.Register).Methods(http.MethodPost)
 	r.HandleFunc("/auth/login", authH.Login).Methods(http.MethodPost)
+	r.HandleFunc("/auth/verify-email", authH.ConfirmVerificationEmail).Methods(http.MethodGet)
 
 	// --- ZABEZPIECZONE ENDPOINTY (z AuthMiddleware) ---
 	api := r.PathPrefix("/").Subrouter()

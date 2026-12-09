@@ -11,7 +11,8 @@ type Config struct {
 	// Server
 	Port   string
 	Origin string
-
+	APIURL string
+	
 	// PostgreSQL / Neon
 	DBHost     string
 	DBPort     string
@@ -42,6 +43,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		AppEnv:            os.Getenv("APP_ENV"),
 		Origin:            os.Getenv("ORIGIN"),
+		APIURL: 					 os.Getenv("API_URL"),
 		Port:              getEnv(os.Getenv("PORT"), os.Getenv("BC_PORT", "8080")),
 		DBHost:            os.Getenv("DB_HOST"),
 		DBPort:            os.Getenv("DB_PORT"),
@@ -87,5 +89,13 @@ func (c *Config) ConfigAppwrite() *appwrite.Client {
 	return appwrite.NewClient(
 		appwrite.WithProject(c.AppwriteProjectID),
 		appwrite.WithKey(c.AppwriteAPIKey),
+	)
+}
+
+
+func (c *Config) ConfigAppwriteWithSession(sessionSecret string) *appwrite.Client {
+	return appwrite.NewClient(
+		appwrite.WithProject(c.AppwriteProjectID),
+		appwrite.WithSession(sessionSecret),
 	)
 }

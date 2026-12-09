@@ -15,16 +15,16 @@ type LoginRequest struct {
 type UserResponse struct {
 	ID    string `json:"id"`
 	Email string `json:"email"`
+	Name  string `json:"name"`
 	Session string `json:"session"`
 }
 
 type AuthRegisterResponse struct {
-	Status string        `json:"status"`
-	User   *UserResponse `json:"user,omitempty"`
-	Token  string        `json:"token,omitempty"`
+	Status int        `json:"status"`
 }
 
 type AuthLoginResponse struct {
+	Status string        `json:"status"`
 	Error   nil    `json:"-"`
 	Message nil    `json:"-"`
 	User   *UserResponse `json:"user,omitempty"`
@@ -33,7 +33,6 @@ type AuthLoginResponse struct {
 type ErrorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message"`
-	User   *UserResponse `json:"user,omitempty"`
 }
 
 
