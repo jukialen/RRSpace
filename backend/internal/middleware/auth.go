@@ -10,6 +10,18 @@ import (
 type contextKey string
 
 const userContextKey contextKey = "user"
+const sessionSecretContextKey contextKey = "sessionSecret"
+
+func withSessionSecret(ctx context.Context, secret string) context.Context {
+	return context.WithValue(ctx, sessionSecretContextKey, secret)
+}
+
+func getSessionSecretFromContext(r *http.Request) string {
+	if s, ok := r.Context().Value(sessionSecretContextKey).(string); ok {
+		return s
+	}
+	return ""
+}
 
 // GetUserFromContext zwraca użytkownika z kontekstu
 func GetUserFromContext(r *http.Request) *models.User {
@@ -26,24 +38,14 @@ func WithUser(ctx context.Context, user *models.User) context.Context {
 // AuthMiddleware — waliduje token Appwrite / JWT
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token := r.Header.Get("Authorization")
-		if token == "" {
-			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
-			return
-		}
+   cookie, err := r.Cookie("appwrite_session")
+   if err != nil || cookie.Value == "" {
+   	http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+   	return
+   }
 
-		// TODO: walidacja tokena przez Appwrite SDK
-		// user, err := appwriteClient.VerifySession(token)
-		// if err != nil { ... }
-
-		// Tymczasowo: mock
-		user := &models.User{
-			ID:    "mock-user-id",
-			Role:  "client",
-			Email: "mock@example.com",
-		}
-
-		ctx := WithUser(r.Context(), user)
-		next.ServeHTTP(w, r.WithContext(ctx))
+   ctx := WithSessionSecret(r.Context(), cookie.Value)
+   ctx = WithUser(ctx, user)
+   next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

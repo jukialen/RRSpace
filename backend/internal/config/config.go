@@ -6,9 +6,8 @@ import (
 )
 
 type Config struct {
-	AppEnv string
-
 	// Server
+ 	AppEnv string
 	Port   string
 	Origin string
 	APIURL string
@@ -25,8 +24,8 @@ type Config struct {
 	RedisPort string
 
 	// Appwrite
-	AppwriteAPIKey           string
-	AppwriteProjectID        string
+	AppwriteAPIKey string
+	AppwriteProjectID string
 
 	// Cloudflare R2
 	R2Endpoint   string
@@ -44,7 +43,7 @@ func Load() (*Config, error) {
 		AppEnv:            os.Getenv("APP_ENV"),
 		Origin:            os.Getenv("ORIGIN"),
 		APIURL: 					 os.Getenv("API_URL"),
-		Port:              getEnv(os.Getenv("PORT"), os.Getenv("BC_PORT", "8080")),
+		Port:              getEnv(os.Getenv("PORT"), os.Getenv("BC_PORT")),
 		DBHost:            os.Getenv("DB_HOST"),
 		DBPort:            os.Getenv("DB_PORT"),
 		DBUser:            os.Getenv("DB_USER"),

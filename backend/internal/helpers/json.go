@@ -1,4 +1,4 @@
-package helperJson
+package helpers
 
 import (
 	"encoding/json"

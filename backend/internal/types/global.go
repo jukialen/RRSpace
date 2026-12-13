@@ -2,9 +2,9 @@ package globalTypes
 
 //AUTH
 type RegisterRequest struct {
-    Email    string `json:"email"`
-    Password string `json:"password"`
-    Name     string `json:"name"`
+  Email    string `json:"email"`
+  Password string `json:"password"`
+  Name     string `json:"name"`
 }
 
 type LoginRequest struct {
@@ -13,21 +13,21 @@ type LoginRequest struct {
 }
 
 type UserResponse struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
-	Name  string `json:"name"`
+	ID      string `json:"id"`
+	Email   string `json:"email"`
+	Name    string `json:"name"`
 	Session string `json:"session"`
 }
 
 type AuthRegisterResponse struct {
-	Status int        `json:"status"`
+	Status int `json:"status"`
 }
 
 type AuthLoginResponse struct {
-	Status string        `json:"status"`
-	Error   nil    `json:"-"`
-	Message nil    `json:"-"`
-	User   *UserResponse `json:"user,omitempty"`
+	Status  string        `json:"status"`
+	Error   nil           `json:"-"`
+	Message nil           `json:"-"`
+	User    *UserResponse `json:"user"`
 }
 
 type ErrorResponse struct {
@@ -38,8 +38,8 @@ type ErrorResponse struct {
 
 //USER
 type UserProfileResponse struct {
-	ID string `json:"id"`
-	Email string `json:"email"`
-	Name string `json:"name"`
+	ID         string `json:"id"`
+	Email      string `json:"email"`
+	Name       string `json:"name"`
 	ProfilePic string `json:"profilePic"`
 }
