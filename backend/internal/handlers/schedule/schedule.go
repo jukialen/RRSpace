@@ -6,17 +6,19 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"rrspace/backend/internal/cache"
 	"rrspace/backend/internal/middleware"
 	"rrspace/backend/internal/models"
 	"gorm.io/gorm"
 )
 
 type ScheduleHandler struct {
-	DB *gorm.DB
+	DB    *gorm.DB
+	Redis *cache.RedisClient
 }
 
-func NewScheduleHandler(db *gorm.DB) *ScheduleHandler {
-	return &ScheduleHandler{DB: db}
+func NewScheduleHandler(db *gorm.DB, redis *cache.RedisClient) *ScheduleHandler {
+	return &ScheduleHandler{DB: db, Redis: redis}
 }
 
 // ListSchedules — GET /studios/:id/resources/:rid/schedules
@@ -34,12 +36,15 @@ func (h *ScheduleHandler) CreateSchedule(w http.ResponseWriter, r *http.Request)
 	json.NewDecoder(r.Body).Decode(&sched)
 	sched.ResourceID = rid
 	h.DB.Create(&sched)
+	// Zmiana harmonogramu wpływa na sloty — czyścimy cache.
+	h.invalidateSlots(rid)
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(sched)
 }
 
 // GenerateSlots — GET /studios/:id/resources/:rid/slots?date=2026-11-15
 // Algorytm generowania slotów z uwzględnieniem exceptionów
+// Wynik jest cache'owany read-through (krótki TTL), bo to read-heavy endpoint.
 func (h *ScheduleHandler) GenerateSlots(w http.ResponseWriter, r *http.Request) {
 	rid := mux.Vars(r)["rid"]
 	dateStr := r.URL.Query().Get("date")
@@ -53,18 +58,35 @@ func (h *ScheduleHandler) GenerateSlots(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// 1. Pobierz harmonogram tygodniowy
-	var schedules []models.Schedule
-	h.DB.Where("resource_id = ? AND day_of_week = ?", rid, int(day.Weekday())).Find(&schedules)
+	payload, err := h.slotPayload(rid, day, dateStr)
+	if err != nil {
+		http.Error(w, `{"error":"internal"}`, http.StatusInternalServerError)
+		return
+	}
 
-	// 2. Pobierz exceptiony na ten dzień
-	var exceptions []models.ScheduleException
-	h.DB.Where("resource_id = ? AND date_from <= ? AND date_to >= ?", rid, day, day).Find(&exceptions)
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(payload))
+}
 
-	// 3. Generuj sloty
-	slots := generateSlots(schedules, exceptions, day)
+// slotPayload — ładuje sloty z cache'a, a przy miss liczy z DB i cache'uje.
+func (h *ScheduleHandler) slotPayload(rid string, day time.Time, dateStr string) (string, error) {
+	loader := func() (string, error) {
+		var schedules []models.Schedule
+		h.DB.Where("resource_id = ? AND day_of_week = ?", rid, int(day.Weekday())).Find(&schedules)
 
-	json.NewEncoder(w).Encode(slots)
+		var exceptions []models.ScheduleException
+		h.DB.Where("resource_id = ? AND date_from <= ? AND date_to >= ?", rid, day, day).Find(&exceptions)
+
+		slots := generateSlots(schedules, exceptions, day)
+		b, err := json.Marshal(slots)
+		return string(b), err
+	}
+
+	key := "slots:" + rid + ":" + dateStr
+	if h.Redis != nil {
+		return h.Redis.GetOrLoad(key, 60, loader)
+	}
+	return loader()
 }
 
 // AddException — POST /resources/:id/exceptions
@@ -74,6 +96,8 @@ func (h *ScheduleHandler) AddException(w http.ResponseWriter, r *http.Request) {
 	json.NewDecoder(r.Body).Decode(&ex)
 	ex.ResourceID = rid
 	h.DB.Create(&ex)
+	// Exceptiony wpływają na sloty — czyścimy cache.
+	h.invalidateSlots(rid)
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(ex)
 }
@@ -119,6 +143,13 @@ func generateSlots(schedules []models.Schedule, exceptions []models.ScheduleExce
 		}
 	}
 	return slots
+}
+
+// invalidateSlots — czyści zcache'owane sloty danego resource.
+func (h *ScheduleHandler) invalidateSlots(resourceID string) {
+	if h.Redis != nil && resourceID != "" {
+		_ = h.Redis.DelByPattern("slots:" + resourceID + ":*")
+	}
 }
 
 func (h *ScheduleHandler) RegisterRoutes(r *mux.Router) {

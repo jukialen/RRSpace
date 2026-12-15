@@ -19,13 +19,13 @@ export const load: PageServerLoad = async ({ cookies, parent, depends }) => {
 };
 
 export const actions = {
-	default: async ({ request, cookies }) => {
+	default: async ({ request }) => {
 		try {
-			const formData = await request.formData();
+   const formData = await request.formData();
 			const email = formData.get('email') as string;
 			const password = formData.get('password') as string;
 
-			const schemaValidation = Yup.object({
+   const schemaValidation = Yup.object({
 				email: SchemaValidation().email,
 				password: SchemaValidation().password
 			});
@@ -52,8 +52,6 @@ export const actions = {
 					success: false
 				});
 			}
-
-			cookies.set('auth_session', Session, { httpOnly: true, path: '/', maxAge: 60 * 60 * 24 * 7 })
 
 			if (!Session) {
 				return fail(400, {

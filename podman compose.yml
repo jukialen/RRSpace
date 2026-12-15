@@ -24,7 +24,7 @@ services:
       PGADMIN_DEFAULT_PASSWORD: ${UI_DB_PASSWORD}
       PGADMIN_CONFIG_SERVER_MODE: ${UI_DB_SERVER_MODE}
     ports:
-      - "${FRONTEND_PORT}:${FRONTEND_PORT}"
+      - "5050:${UI_DB_PORT}"
     depends_on:
       - postgres
     restart: always
@@ -47,7 +47,7 @@ services:
     build:
       context: ./backend
       dockerfile: Containerfile
-      target: dev 
+      target: dev
     container_name: rr_space__backend
     volumes:
       - ./backend:/app
@@ -86,4 +86,3 @@ volumes:
   pgdata:
   go_pkg_mod:
   go_build_cache:
-  

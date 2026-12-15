@@ -3,8 +3,6 @@ package auth
 import (
 	"encoding/json"
 	"net/http"
-	"log"
-  "errors"
 
 	"github.com/gorilla/mux"
 	"github.com/appwrite/sdk-for-go/v7/account"
@@ -73,7 +71,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
     return
 	}
 
-  helpers.SetSessionCookie(w, session.Secret, h.cfg.APP_ENV)
+  helpers.SetSessionCookie(w, session.Secret, h.cfg.AppEnv)
 
 	helpers.WriteJSON(w, http.StatusOK, globalTypes.AuthResponse{
 		Error:   nil,
@@ -118,14 +116,13 @@ func (h *AuthHandler) ConfirmVerificationEmail(w http.ResponseWriter, r *http.Re
 
 // Logout — session invalidation
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-
   sessionSecret := middleware.GetSessionSecretFromContext(r)
-  	if sessionSecret == "" {
-  		helpers.WriteError(w, http.StatusUnauthorized, "unauthorized", "missing session")
-  		return
+  if sessionSecret == "" {
+    helpers.WriteError(w, http.StatusUnauthorized, "unauthorized", "missing session")
+  	 return
   	}
 
-    userClient := h.cfg.ConfigAppwriteWithSession(sessionSecret)
+   userClient := h.cfg.ConfigAppwriteWithSession(sessionSecret)
   	acctService := account.New(userClient)
 
   	if err := acctService.DeleteSession("current"); err != nil {
@@ -133,7 +130,7 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
       return
   	}
 
-    helpers.ClearSessionCookie(w, h.cfg.APP_ENV)
+   helpers.ClearSessionCookie(w, h.cfg.AppEnv)
   	helpers.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -144,7 +141,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
   		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
   		return
   	}
-  	writeJSON(w, http.StatusOK, user)
+  	helpers.WriteJSON(w, http.StatusOK, user)
 }
 
 // UpdateMe — PATCH /users/me

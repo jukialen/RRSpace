@@ -1,4 +1,4 @@
-package role
+package middleware
 
 import "net/http"
 

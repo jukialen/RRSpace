@@ -35,13 +35,18 @@ func New(cfg *config.Config, db *gorm.DB, redis *cache.RedisClient, r2 R2Client,
 	authH := auth.NewAuthHandler(appwriteClient, cfg)
 	studioH := space.NewStudioHandler(db)
 	resourceH := resource.NewResourceHandler(db)
-	scheduleH := schedule.NewScheduleHandler(db)
-	bookingH := booking.NewBookingHandler(db)
+	scheduleH := schedule.NewScheduleHandler(db, redis)
+	bookingH := booking.NewBookingHandler(db, redis)
 
 	// --- PUBLICZNE ENDPOINTY ---
 	r.HandleFunc("/auth/register", authH.Register).Methods(http.MethodPost)
 	r.HandleFunc("/auth/login", authH.Login).Methods(http.MethodPost)
 	r.HandleFunc("/auth/verify-email", authH.ConfirmVerificationEmail).Methods(http.MethodGet)
+
+	// --- REZERWACJE / HARMONOGRAMY / ZASOBY (auth w RegisterRoutes) ---
+	resourceH.RegisterRoutes(r)
+	scheduleH.RegisterRoutes(r)
+	bookingH.RegisterRoutes(r)
 
 	// --- ZABEZPIECZONE ENDPOINTY (z AuthMiddleware) ---
 	api := r.PathPrefix("/").Subrouter()

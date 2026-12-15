@@ -26,7 +26,7 @@
             //time for change to spread
             new Promise((resolve) => setTimeout(resolve, 50));
 
-            goto(data.getFirstLogin ? '/chat' : '/avatar');
+            goto('/dashboard');
         }
 
         if (form?.errors?.email) {
